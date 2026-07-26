@@ -4,6 +4,7 @@ from app.chunking.chunking_service import ChunkingService
 from app.embeddings.embedding_service import EmbeddingService
 from app.loaders.incident_loader import IncidentLoader
 from app.vectordb.vector_store import VectorStore
+from app.prompts.context_builder import ContextBuilder
 
 
 def main():
@@ -54,6 +55,14 @@ def main():
         print(f"Incident ID: {chunk.incident_id}")
         print(f"Title      : {chunk.text.splitlines()[1]}")
         print("-" * 80)
+    
+    context_builder = ContextBuilder()
+
+    context = context_builder.build(results)
+
+    print("\nGenerated Context")
+    print("=" * 80)
+    print(context)
 
 
 if __name__ == "__main__":
