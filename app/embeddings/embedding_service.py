@@ -31,3 +31,9 @@ class EmbeddingService:
             raise EmbeddingError(
                 "Failed to generate embeddings."
             ) from exc
+    
+    def embed_query(self, query: str) -> list[float]:
+        """
+        Generates an embedding for a user query.
+        """
+        return self.model.encode(query).tolist()
