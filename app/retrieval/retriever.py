@@ -1,6 +1,7 @@
 from app.embeddings.embedding_service import EmbeddingService
-from app.vectordb.vector_store import VectorStore
 from app.models.chunk import Chunk
+from app.vectordb.vector_store import VectorStore
+
 
 class Retriever:
 

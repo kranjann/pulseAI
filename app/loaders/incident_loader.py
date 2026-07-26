@@ -1,6 +1,7 @@
-from pathlib import Path
 import json
-from app.models.incident import Incident, Severity
+from pathlib import Path
+
+from app.models.incident import Incident
 
 
 class IncidentLoader:
