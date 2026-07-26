@@ -3,4 +3,4 @@ def test_valid_login():
     password = "admin123"
 
     assert username == "admin"
-    assert password == "wrong_password"
+    assert password == "admin123"
