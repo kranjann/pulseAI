@@ -1,5 +1,6 @@
 from app.models.log_models import FailedTest, PipelineReport
 
+
 class LogParser:
 
     def _extract_failed_tests(self, lines:list[str]) -> list[FailedTest]:

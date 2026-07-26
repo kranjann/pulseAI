@@ -2,6 +2,7 @@ from app.chunking.chunk_formatter import ChunkFormatter
 from app.models.chunk import Chunk
 from app.models.incident import Incident
 
+
 class ChunkingService:
     """
     Converts Incident objects into searchable Chunk objects.

@@ -37,24 +37,3 @@ class EmbeddingService:
         Generates an embedding for a user query.
         """
         return self.model.encode(query).tolist()
-    
-        if not query.strip():
-            return []
-        
-        query_embedding = self.embedding_service.embed_query(query)
-
-        indices, scores = self.vector_store.search(
-            query_embedding=query_embedding,
-            top_k=top_k,
-        )
-
-        results = []
-
-        for index, score in zip(indices, scores):
-
-            if score < threshold:
-                continue
-
-            results.append(self.chunks[index])
-
-        return results
