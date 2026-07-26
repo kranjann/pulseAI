@@ -3,66 +3,125 @@ from pathlib import Path
 from app.chunking.chunking_service import ChunkingService
 from app.embeddings.embedding_service import EmbeddingService
 from app.loaders.incident_loader import IncidentLoader
-from app.vectordb.vector_store import VectorStore
+from app.llm.llm_service import LLMService
 from app.prompts.context_builder import ContextBuilder
+from app.prompts.prompt_builder import PromptBuilder
+from app.retrieval.retriever import Retriever
+from app.vectordb.vector_store import VectorStore
+from dotenv import load_dotenv
+
+load_dotenv()
 
 
 def main():
-    # Load incidents
+
+    # ------------------------------------------------------------------
+    # Load knowledge base
+    # ------------------------------------------------------------------
+
     loader = IncidentLoader()
     incidents = loader.load(Path("app/knowledge_base/incidents.json"))
+
     print(f"Loaded {len(incidents)} incidents")
 
-    # Create chunks
+    # ------------------------------------------------------------------
+    # Chunk incidents
+    # ------------------------------------------------------------------
+
     chunking_service = ChunkingService()
     chunks = chunking_service.create_chunks(incidents)
+
     print(f"Created {len(chunks)} chunks")
 
+    # ------------------------------------------------------------------
     # Generate embeddings
+    # ------------------------------------------------------------------
+
     embedding_service = EmbeddingService("all-MiniLM-L6-v2")
-    embedded_chunks = embedding_service.embed_chunks(chunks)
-    print("Generated embeddings")
+    embedding_service.embed_chunks(chunks)
 
-    # Build FAISS index
+    # ------------------------------------------------------------------
+    # Build vector database
+    # ------------------------------------------------------------------
+
     vector_store = VectorStore()
-    vector_store.build(embedded_chunks)
-    print("Built FAISS vector index")
+    vector_store.build(chunks)
 
-    # ----------------------------------------------------
-    # Test Search
-    # ----------------------------------------------------
-    query = "JWT token expired during login"
+    # ------------------------------------------------------------------
+    # Create retriever
+    # ------------------------------------------------------------------
 
-    print("\nSearching for:")
-    print(f'"{query}"\n')
+    retriever = Retriever(
+        embedding_service,
+        vector_store,
+        chunks,
+    )
 
-    query_embedding = embedding_service.embed_query(query)
+    # ------------------------------------------------------------------
+    # Simulated current pipeline failure
+    # (Later this will come from LogParser)
+    # ------------------------------------------------------------------
 
-    indices, scores = vector_store.search(
-        query_embedding=query_embedding,
+    current_failure = """
+Test Name:
+test_valid_login
+
+Component:
+Authentication
+
+Assertion:
+assert response.status_code == 200
+
+Failure Summary:
+Received HTTP 401 Unauthorized during login.
+"""
+
+    # ------------------------------------------------------------------
+    # Retrieve similar historical incidents
+    # ------------------------------------------------------------------
+
+    retrieved_chunks = retriever.retrieve(
+        query=current_failure,
         top_k=3,
     )
 
-    print("Top 3 Results")
-    print("-" * 80)
+    # ------------------------------------------------------------------
+    # Build historical context
+    # ------------------------------------------------------------------
 
-    for rank, (index, score) in enumerate(zip(indices, scores), start=1):
-        chunk = embedded_chunks[index]
-
-        print(f"Rank       : {rank}")
-        print(f"Similarity : {score:.4f}")
-        print(f"Chunk ID   : {chunk.chunk_id}")
-        print(f"Incident ID: {chunk.incident_id}")
-        print(f"Title      : {chunk.text.splitlines()[1]}")
-        print("-" * 80)
-    
     context_builder = ContextBuilder()
 
-    context = context_builder.build(results)
+    historical_context = context_builder.build(
+        retrieved_chunks
+    )
 
-    print("\nGenerated Context")
+    # ------------------------------------------------------------------
+    # Build prompt
+    # ------------------------------------------------------------------
+
+    prompt_builder = PromptBuilder()
+
+    prompt = prompt_builder.build_pipeline_failure_prompt(
+        current_failure=current_failure,
+        historical_context=historical_context,
+    )
+
+    # ------------------------------------------------------------------
+    # Generate AI analysis
+    # ------------------------------------------------------------------
+
+    llm_service = LLMService()
+
+    analysis = llm_service.generate(prompt)
+
+    # ------------------------------------------------------------------
+    # Print result
+    # ------------------------------------------------------------------
+
+    print("\n" + "=" * 80)
+    print("AI PIPELINE FAILURE ANALYSIS")
     print("=" * 80)
-    print(context)
+    print(analysis)
 
 
 if __name__ == "__main__":
